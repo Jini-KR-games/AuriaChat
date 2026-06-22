@@ -280,9 +280,9 @@ function validTime(s){
 }
 function oneOf(value, list){ const x=normLoose(value); return list.includes(x); }
 function validJungle(a,b,c){
-  const ok1 = oneOf(a, ['luftballon','luftbalon','ballon','balon']);
-  const ok2 = oneOf(b, ['kabelbinder','kabelbinde','binder']);
-  const ok3 = oneOf(c, ['wascheklammer','waescheklammer','wascheklamer','waescheklamer','klammer']);
+  const ok1 = containsAny(a, ['luftballon','luftbalon','ballon','balon']);
+  const ok2 = containsAny(b, ['kabelbinder','kabelbinde','binder']);
+  const ok3 = containsAny(c, ['wascheklammer','waescheklammer','wascheklamer','waescheklamer','klammer']);
   return ok1 && ok2 && ok3;
 }
 function isMusicHint(s){ const x=norm(s); return /musik|instrument|rhythmus|lied|gesang|melodie/.test(x); }
