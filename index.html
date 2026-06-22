@@ -279,6 +279,10 @@ function validTime(s){
   return x==='13:52' || x==='1352';
 }
 function oneOf(value, list){ const x=normLoose(value); return list.includes(x); }
+function containsAny(value, list){
+  const x = normLoose(value);
+  return list.some(term => x.includes(term));
+}
 function validJungle(a,b,c){
   const ok1 = containsAny(a, ['luftballon','luftbalon','ballon','balon']);
   const ok2 = containsAny(b, ['kabelbinder','kabelbinde','binder']);
