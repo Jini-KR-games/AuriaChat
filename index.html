@@ -180,11 +180,7 @@ function speakerLabel(name){
 function avatarFor(name){
   if(!name) return ['🛡️',''];
   if(name.includes('Mara')) return ['📰','reporter'];
-  if(name.includes('Fischer')) return ['🎣','fisher'];
-  if(name.includes('Oma')) return ['👵','oma'];
-  if(name.includes('Handwerker')) return ['⚒️','hand'];
-  if(name.includes('Bootsbauer')) return ['🛶','boat'];
-  return ['🛡️',''];
+    return ['🛡️',''];
 }
 function bubble(content, who='auria', html=false, speaker=''){
   const row=document.createElement('div'); row.className='row '+who;
@@ -224,6 +220,33 @@ async function runMessages(arr){
     else await auria(item.text, item);
   }
 }
+
+async function audioMessage(src, title='Sprachnachricht', speaker='📰 Inselreporterin Mara Muschel'){
+  if(lastSpeaker && lastSpeaker !== speaker) await sleep(SPEAKER_CHANGE_PAUSE);
+  await typing(900, speaker);
+  const row=document.createElement('div'); row.className='row auria';
+  const [emoji, cls] = avatarFor(speaker);
+  const av=document.createElement('div'); av.className='avatar '+cls; av.textContent=emoji; row.appendChild(av);
+  const b=document.createElement('div'); b.className='bubble';
+  b.innerHTML = `${speakerLabel(speaker)}<div class="audio-card"><strong>${escapeHtml(title)}</strong><br><br><audio controls preload="none"><source src="${escapeHtml(src)}" type="audio/mpeg"></audio><br><button class="ghost audio-next" type="button">Weiter</button><div class="hint">Der Chat wartet hier, bis die Sprachnachricht zu Ende ist oder ihr auf „Weiter“ tippt.</div></div>`;
+  row.appendChild(b); chat.appendChild(row); scrollBottom(); saveProgress();
+  const audio = b.querySelector('audio');
+  const btn = b.querySelector('.audio-next');
+  await new Promise(resolve=>{
+    let done=false;
+    const finish=()=>{
+      if(done) return;
+      done=true;
+      btn.disabled=true;
+      btn.textContent='Weiter geht’s';
+      resolve();
+    };
+    audio.addEventListener('ended', finish, {once:true});
+    btn.addEventListener('click', finish, {once:true});
+  });
+  await sleep(500);
+}
+
 async function imageMessage(url, caption='Bild anzeigen', speaker='🛡️ Hüter von Auria'){
   if(lastSpeaker && lastSpeaker !== speaker) await sleep(SPEAKER_CHANGE_PAUSE);
   await typing(1100, speaker);
@@ -295,13 +318,11 @@ function validDrums(s){ const x=normLoose(s); return ['trommel','trommeln','trom
 async function start(){
  await runMessages([
   'Ihr habt unsere Flaschenpost gefunden!<br>Zum Glück.',
-  'Ein Pirat greift Auria an.<br>Sein Schiff steuert direkt auf unsere Insel zu.',
   'Wir brauchen dringend eure Hilfe.',
-  'Unsere Insel war viele Jahre verborgen.<br>Deshalb haben wir unsere Schutzvorrichtungen kaum noch genutzt.<br>Das war ein Fehler.',
-  {text:'Das Schiff kommt näher ...', typing:1200, after:LONG},
+   {text:'Ein Piratenschiff nähert sich unserer Insel.', typing:1200, after:LONG},
   'Es steuert auf die <strong>Lagune</strong> zu!',
   'Wir können die Lagune mit unserem Unterwasser-Netz verschließen.<br>Dafür müssen wir die Steuerkonsole aktivieren.',
-  'Die Konsole ist mit einem sicheren Passwort geschützt.<br>Leider haben wir es vergessen.',
+  'Aber wir haben das Passwort für die Aktivierung vergessen.',
   'Öffnet den Umschlag <strong>„Lagune“</strong>.<br>Dort findet ihr unseren alten Sicherheits-Flyer.<br>Könnt ihr das Passwort wiederherstellen?',
   'Gebt das Passwort ein:'
  ]);
@@ -317,13 +338,13 @@ async function checkPassword(){
   if(v===PASSWORD){
     await runMessages([
       'Super!<br>Das Passwort stimmt.',
-      'Die Steuerkonsole reagiert.<br>Das Unterwasser-Netz fährt nach oben.',
+      'Das Unterwasser-Netz fährt nach oben.',
       'Die <strong>Lagune</strong> ist gesichert!',
       'Jetzt wissen wir auch wieder, wie das Passwort entstanden ist:',
       '„In Aurias Lagune schwimmen bunte Fische & 3 geheimnisvolle Wesen mit Punkten!“',
       'Aus den Anfangsbuchstaben und Zeichen wurde:<br><strong>IALsbF&3gWmP!</strong><br><br>Ganz schön sicher, oder?',
       {text:'Aber der Pirat gibt nicht auf.', typing:900, after:MED},
-      'Er dreht ab.<br>Jetzt steuert er auf den <strong>Dschungelpfad</strong> zu!'
+      'Er dreht ab und steuert jetzt auf den <strong>Dschungelpfad</strong> zu!'
     ]);
     jungleStart();
   } else {
@@ -366,9 +387,8 @@ async function checkJungle(){
   if(validJungle(a,b,c)){
     await runMessages([
       'Puh, vielen Dank!<br>Ohne die fehlenden Materialien hätten die Fallen nicht funktioniert.',
-      'Jetzt hatte der Pirat keine Chance.',
-      'Er konnte nicht durch den Dschungel zu uns gelangen.',
-      'Er dreht um.<br>Und macht sich auf den Rückweg zu seinem Schiff.'
+      'Jetzt kann der Pirat nicht durch den Dschungel zu uns gelangen.',
+      'Er dreht um und macht sich auf den Rückweg zu seinem Schiff.'
     ]);
     caveStart();
   } else {
@@ -384,18 +404,20 @@ async function caveStart(){
   await runMessages([
     'Wenn der Pirat seinem Kurs weiter folgt, erreicht er bald die <strong>Höhle</strong>.',
     'Das macht uns keine Sorgen.',
-    'Der Eingang von der Meeresseite ist zwar offen.',
-    'Aber tief im Inneren ist der alte Durchgang zur Insel seit Jahren verschüttet.',
+    'Tief im Inneren der Höhle ist der alte Durchgang zur Insel seit Jahren verschüttet.',
     'Der Pirat wird eine Weile brauchen, bis er das merkt.',
     {text:'Wir haben aber ein anderes Problem.', typing:900, after:MED},
-    {speaker:'🎣 Fischer Finn', text:'Ich habe gehört, der Pirat hat einen Riesenkraken gezähmt, der sein Schiff zieht!'},
-    {speaker:'👵 Oma Koralle', text:'Unsinn!<br>Ich habe gehört, er ist längst auf der Insel!'},
-    {speaker:'⚒️ Handwerker Benno', text:'Ihr liegt beide falsch.<br>Der Pirat hat den Schatz längst gefunden und wartet nur noch darauf, ihn abzutransportieren.'},
-    {speaker:'🛶 Bootsbauer Joris', text:'Also ich habe etwas ganz anderes gehört.<br>Der Pirat kann mit Möwen sprechen und lässt sich von ihnen geheime Nachrichten schicken.'},
-    'Genau solche Gerüchte verbreiten sich gerade überall.',
+   {
+  speaker:'🛡️ Hüter von Auria',
+  text:'Hört mal, welche Gerüchte sich bei uns auf der Insel verbreiten!'
+}
+  ]);
+  await audioMessage('https://janinawiegand.de/wp-content/uploads/Geruechtekueche.mp3', '🎧 Sprachnachricht: Gerüchteküche', '🛡️ Hüter von Auria');
+  await runMessages([
     'Viele Bewohner sind verunsichert.',
     'Einige verlassen ihre Posten.<br>Andere bewachen plötzlich die falschen Orte.',
     'Wenn das so weitergeht, können wir Auria nicht richtig schützen.',
+    'Unsere Inselreporterin Mara Muschel möchte Fakten schaffen, hat aber ein Problem.',
     {speaker:'📰 Inselreporterin Mara Muschel', text:'Ich habe das Piratenschiff mit meinem Fernrohr beobachtet.'},
     {speaker:'📰 Inselreporterin Mara Muschel', text:'Es ist tatsächlich auf dem Weg zur Höhle.'},
   ]);
@@ -441,8 +463,7 @@ async function checkTime(){
     await runMessages([
       'Der Bericht wirkt.',
       'Die Bewohner kennen jetzt die Fakten.',
-      'Die Fischer kehren an ihre Posten zurück.',
-      'Die Handwerker nehmen ihre Arbeit wieder auf.',
+      'Sie kehren an ihre Posten zurück.',
       'Auria ist wieder bereit, sich zu verteidigen.',
       {text:'Doch lange hält die Ruhe nicht an ...', typing:1000, after:MED}
     ]);
@@ -467,13 +488,9 @@ async function finaleStart(){
     'Wir müssen den Piraten ein für alle Mal in die Flucht schlagen.',
     'Aber wie?',
     'Vielleicht hat er eine Schwäche, die wir gegen ihn nutzen können.',
-    'Dafür müssen wir zuerst herausfinden, welcher Pirat hinter dem Angriff auf Auria steckt.',
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Ich beobachte schon länger die PirateZone.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Das ist das beliebteste soziale Netzwerk unter Piratinnen und Piraten.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Dort verraten viele Piraten erstaunlich viel über sich.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Meine Notizen findet ihr im Umschlag <strong>„Anlegestelle“</strong>.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Könnt ihr herausfinden, welcher Pirat Auria angreift?'}
+    'Dafür müssen wir zuerst herausfinden, welcher Pirat hinter dem Angriff auf Auria steckt.'
   ]);
+  await audioMessage('https://janinawiegand.de/wp-content/uploads/Mara_Muschel.mp3', '🎧 Sprachnachricht: Mara', '📰 Inselreporterin Mara Muschel');
   pirateAndCurse();
 }
 function pirateAndCurse(){
@@ -533,24 +550,12 @@ async function checkWeakness(){
 }
 async function ending(){
   await runMessages([
-    'Trommeln?<br>Das ist ein super Hinweis!',
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Ich habe das direkt überprüft.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Vor einigen Jahren gab es schon einmal Ärger mit Nebelnase.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Damals wollte er den Schatz der Nebelinsel stehlen.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Doch die Inselwächter entdeckten ihn.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Sie schlugen mit ihren Trommeln Alarm.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'<strong>BUM! BUM! BUM!</strong>', typing:850, after:MED},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Aus allen Richtungen eilten Helfer herbei.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Und Nebelnase?<br>Nun ja ...'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Bei seiner Flucht entstand dieses Foto:'}
+    'Trommeln?<br>Das ist ein super Hinweis!'
   ]);
+  await audioMessage('https://janinawiegand.de/wp-content/uploads/Mara_Muschel_2.mp3', '🎧 Sprachnachricht: Mara 2', '📰 Inselreporterin Mara Muschel');
   await imageMessage(URLS.blamage,'Nebelnases Blamage öffnen','📰 Inselreporterin Mara Muschel');
+  await audioMessage('https://janinawiegand.de/wp-content/uploads/Mara_Muschel_3.mp3', '🎧 Sprachnachricht: Mara 3', '📰 Inselreporterin Mara Muschel');
   await runMessages([
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Nebelnase stolperte über Fischkisten.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Dann landete er kopfüber im Hafenbecken.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Das Bild verbreitete sich rasend schnell.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Noch heute kennen viele diese Geschichte.'},
-    {speaker:'📰 Inselreporterin Mara Muschel', text:'Kein Wunder, dass Nebelnase Trommeln nicht ausstehen kann.'},
     {text:'Wir geben euren Hinweis sofort weiter.', typing:900, after:MED},
     'Einige von uns machen sich mit Trommeln auf den Weg zur Anlegestelle.',
     'Immer mehr Bewohner schließen sich an.',
